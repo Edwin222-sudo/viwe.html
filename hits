@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Captured Credentials - Lab Use Only</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #0a0e12;
+            color: #00ff41;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: #0f151a;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        h1 { color: #00ff41; border-bottom: 2px solid #00ff41; }
+        .warning {
+            background: #1a1a00;
+            border-left: 4px solid #ffaa00;
+            padding: 12px;
+            margin: 20px 0;
+            color: #ffaa00;
+        }
+        .instructions {
+            background: #001a00;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #00ff41;
+            padding: 10px;
+            text-align: left;
+        }
+        th { background: #00ff41; color: #0a0e12; }
+        tr:nth-child(even) { background: #0a0e12; }
+        tr:hover { background: #1a2530; }
+        button {
+            background: #00ff41;
+            color: #0a0e12;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 10px 5px;
+        }
+        button:hover { background: #00cc33; }
+        .export-btn { background: #ffaa00; color: #0a0e12; }
+        .clear-btn { background: #ff3333; color: white; }
+        .stats {
+            margin-top: 10px;
+            padding: 10px;
+            background: #001a00;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔐 Lab Credential Viewer</h1>
+    <div class="warning">
+        ⚠️ EDUCATIONAL PURPOSE ONLY - This data is from an isolated lab environment.<br>
+        Only credentials entered on the fake Facebook page appear here.
+    </div>
+    
+    <div class="instructions">
+        <strong>📋 How to use:</strong><br>
+        1. Go to the fake Facebook page and enter test credentials<br>
+        2. Credentials are automatically saved to your browser's localStorage<br>
+        3. They will appear in the table below<br>
+        4. You can export or clear the data using the buttons below
+    </div>
+    
+    <div>
+        <button onclick="refreshLogs()">⟳ Refresh</button>
+        <button onclick="exportLogs()" class="export-btn">📥 Export to JSON</button>
+        <button onclick="clearLogs()" class="clear-btn">🗑️ Clear All Data</button>
+    </div>
+    
+    <div class="stats" id="stats">
+        Loading...
+    </div>
+    
+    <div id="logDisplay">
+        <p>No captured data yet. Enter credentials on the fake Facebook page first.</p>
+    </div>
+</div>
+
+<script>
+    function getLogs() {
+        const logs = localStorage.getItem('lab_harvest_log');
+        return logs ? JSON.parse(logs) : [];
+    }
+    
+    function refreshLogs() {
+        const logs = getLogs();
+        const statsDiv = document.getElementById('stats');
+        const displayDiv = document.getElementById('logDisplay');
+        
+        statsDiv.innerHTML = `📊 Total captured entries: <strong>${logs.length}</strong> | Last updated: ${new Date().toLocaleTimeString()}`;
+        
+        if (logs.length === 0) {
+            displayDiv.innerHTML = '<p>No captured data yet. Enter credentials on the fake Facebook page first.</p>';
+            return;
+        }
+        
+        let html = '<table><thead><tr>
+                        <th>#</th>
+                        <th>Timestamp</th>
+                        <th>Username / Email</th>
+                        <th>Password</th>
+                        <th>Source</th>
+                        <th>Platform</th>
+                    </tr></thead><tbody>';
+        
+        logs.reverse().forEach((log, index) => {
+            html += `<tr>
+                        <td>${index + 1}</td>
+                        <td style="font-size:0.85em">${escapeHtml(log.timestamp || 'N/A')}</td>
+                        <td><strong>${escapeHtml(log.username)}</strong></td>
+                        <td><strong style="color:#ffaa00">${escapeHtml(log.password)}</strong></td>
+                        <td>${escapeHtml(log.source)}</td>
+                        <td>${escapeHtml(log.platform || 'N/A')}</td>
+                    </tr>`;
+        });
+        html += '</tbody></table>';
+        displayDiv.innerHTML = html;
+    }
+    
+    function exportLogs() {
+        const logs = getLogs();
+        const dataStr = JSON.stringify(logs, null, 2);
+        const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+        const exportFileDefaultName = `lab_harvest_${new Date().toISOString()}.json`;
+        
+        const linkElement = document.createElement('a');
+        linkElement.setAttribute('href', dataUri);
+        linkElement.setAttribute('download', exportFileDefaultName);
+        linkElement.click();
+    }
+    
+    function clearLogs() {
+        if (confirm('⚠️ This will delete ALL captured credentials. Are you sure?')) {
+            localStorage.removeItem('lab_harvest_log');
+            refreshLogs();
+            alert('All data cleared.');
+        }
+    }
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // Auto-refresh every 3 seconds
+    refreshLogs();
+    setInterval(refreshLogs, 3000);
+</script>
+</body>
+</html>
